@@ -89,8 +89,7 @@ CNB_REPOSITORY_SLUG=HydCraft/minecraft-skin
 Repository secrets:
 
 ```text
-CNB_TOKEN=<CNB token with Git push permission for HydCraft/minecraft-skin>
-CNB_API_TOKEN=<CNB token that can start builds>
+CNB_TOKEN=<CNB token with Git push and build trigger permissions for HydCraft/minecraft-skin>
 ```
 
 ### CNB KeyStore repository
