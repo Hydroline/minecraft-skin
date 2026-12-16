@@ -19,11 +19,10 @@ MINECRAFT_SKIN_DEPLOY_SSH_PRIVATE_KEY: |-
   <paste-the-complete-private-key-used-only-for-deployment-here>
   -----END OPENSSH PRIVATE KEY-----
 
-# This directory contains compose.prod.yaml, images.env and the host-only .env.
-# The deploy pipeline preserves the existing .env, so keep the CNB Docker pull
-# token only on the server rather than adding it to this KeyStore file.
-MINECRAFT_SKIN_REMOTE_DEPLOY_PATH: /www/wwwroot/minecraft-skin
+# Keep the registry pull token in shared/.env on the host.
 
 # Permit the pipeline definition imported by .cnb.yml.
 include:
   - .cnb/pipelines/production-deploy.yml
+
+# /opt/deploy manages the registered project path and runtime on the host.

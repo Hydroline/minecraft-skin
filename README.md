@@ -69,28 +69,12 @@ method.
 
 ## First-time production host setup
 
-Create the runtime directory and its host-only `.env` file once. Subsequent
-CNB deployments preserve this file.
-
-```bash
-install -d -m 755 /www/wwwroot/minecraft-skin
-cd /www/wwwroot/minecraft-skin
-cat > .env <<'EOF'
-CNB_DOCKER_PULL_TOKEN=replace-with-read-only-cnb-token
-ADAPTER_HOST_PORT=18080
-EOF
-chmod 600 .env
-```
-
-After the first CNB deployment, configure your self-hosted Nginx virtual host
-for `mc-heads.hydcraft.cn` to proxy requests to:
-
-```text
-http://127.0.0.1:18080
-```
-
-Nginx owns public HTTP and TLS. Do not expose port `18080` through the
-firewall; Docker binds it to loopback only.
+Register the service with the host release manager at `/opt/deploy`. Keep
+the registry pull token in `/www/wwwroot/minecraft-skin/shared/.env` with mode
+600, owned by the deployment account. The release manager assigns Compose
+projects `minecraft-skin` and `minecraft-skin-green` to loopback ports 18080
+and 28080. Nginx routes to the green port when `current/.green` exists and
+to the blue port otherwise. Keep both ports private.
 
 ## Required configuration
 
@@ -117,7 +101,7 @@ every placeholder. The template defines the allowed repository, branches,
 events, and all SSH deployment settings.
 
 Do not place `CNB_DOCKER_PULL_TOKEN` in CNB KeyStore. It belongs only in the
-production host's `/www/wwwroot/minecraft-skin/.env`, where Docker consumes it.
+production host's `/www/wwwroot/minecraft-skin/shared/.env`, where Docker consumes it.
 
 ## Deployment entry points
 
@@ -127,18 +111,18 @@ production host's `/www/wwwroot/minecraft-skin/.env`, where Docker consumes it.
    start it manually. This is useful when GitHub is unavailable.
 
 Both paths execute the same CNB pipeline and deploy the same immutable image
-tag. A successful deployment writes `images.env` to the runtime directory; it
-records the exact NMSR and Adapter image tags required for rollback.
+tag. Each release contains its own `images.env`. The candidate must pass
+both the adapter health check and real PNG rendering before receiving traffic.
 
 ## Rollback
 
-On the production host, set `NMSR_IMAGE` and `ADAPTER_IMAGE` in `images.env`
-to the previous commit tags, then run:
+As the deployment account, choose a previously healthy release with its
+images available locally. The release manager checks it before switching.
 
 ```bash
-cd /www/wwwroot/minecraft-skin
-docker compose --env-file .env --env-file images.env -f compose.prod.yaml up -d --no-build
+/opt/deploy/bin/deploy status minecraft-skin
+/opt/deploy/bin/deploy rollback minecraft-skin "$RELEASE_ID"
 ```
 
-The NMSR texture and profile cache is stored in the named Docker volume
-`minecraft-skin_nmsr-cache`, so ordinary image upgrades do not discard it.
+The two Compose projects have separate named cache volumes. Keep the volumes
+and rollback images when cleaning up unused containers.
